@@ -21,6 +21,7 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
   const [newFolderId, setNewFolderId] = useState('');
   const [newPrice, setNewPrice] = useState<number>(0);
   const [lessons, setLessons] = useState<number>(10);
+  const [newCategory, setNewCategory] = useState<'course' | 'app'>('course');
 
   // Edit course state
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -29,6 +30,7 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
   const [editFolderId, setEditFolderId] = useState('');
   const [editPrice, setEditPrice] = useState<number>(0);
   const [editLessons, setEditLessons] = useState<number>(10);
+  const [editCategory, setEditCategory] = useState<'course' | 'app'>('course');
 
   const formatVND = (value: number) => {
     return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
@@ -43,7 +45,8 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
       title: newTitle,
       driveFolderId: newFolderId,
       price: newPrice,
-      lessonsCount: lessons
+      lessonsCount: lessons,
+      category: newCategory
     });
 
     setIsAddOpen(false);
@@ -52,6 +55,7 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
     setNewFolderId('');
     setNewPrice(0);
     setLessons(10);
+    setNewCategory('course');
   };
 
   const handleStartEdit = (course: Course) => {
@@ -60,6 +64,7 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
     setEditFolderId(course.driveFolderId);
     setEditPrice(course.price);
     setEditLessons(course.lessonsCount);
+    setEditCategory(course.category || 'course');
     setIsEditOpen(true);
   };
 
@@ -71,7 +76,8 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
       title: editTitle,
       driveFolderId: editFolderId,
       price: editPrice,
-      lessonsCount: editLessons
+      lessonsCount: editLessons,
+      category: editCategory
     });
 
     setIsEditOpen(false);
@@ -107,9 +113,14 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
           <div key={course.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between" id={`course_card_${course.id}`}>
             <div className="space-y-3">
               <div className="flex justify-between items-start">
-                <span className="text-[10px] bg-slate-100 border border-slate-100 font-bold px-2.5 py-1 rounded-lg text-slate-700 font-mono">
-                  {course.id}
-                </span>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] bg-slate-100 border border-slate-100 font-bold px-2.5 py-1 rounded-lg text-slate-700 font-mono">
+                    {course.id}
+                  </span>
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${course.category === 'app' ? 'bg-violet-50 text-violet-700 border border-violet-200' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}`}>
+                    {course.category === 'app' ? 'APP & SP số' : 'Khóa học AI'}
+                  </span>
+                </div>
 
                 <div className="flex gap-1.5">
                   <button
@@ -199,6 +210,18 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
               </div>
 
               <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Nhóm doanh thu*</label>
+                <select
+                  value={newCategory}
+                  onChange={e => setNewCategory(e.target.value as 'course' | 'app')}
+                  className="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-slate-400 text-base md:text-xs bg-white"
+                >
+                  <option value="course">Khóa học AI và công nghệ</option>
+                  <option value="app">APP và sản phẩm số</option>
+                </select>
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Mã Folder Google Drive lưu trữ học liệu*</label>
                 <input
                   type="text"
@@ -284,6 +307,18 @@ export default function CoursesView({ courses, onAddCourse, onUpdateCourse, onDe
                   onChange={e => setEditTitle(e.target.value)}
                   className="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-slate-400 text-base md:text-xs"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Nhóm doanh thu*</label>
+                <select
+                  value={editCategory}
+                  onChange={e => setEditCategory(e.target.value as 'course' | 'app')}
+                  className="w-full p-2.5 border border-slate-200 rounded-xl outline-none focus:border-slate-400 text-base md:text-xs bg-white"
+                >
+                  <option value="course">Khóa học AI và công nghệ</option>
+                  <option value="app">APP và sản phẩm số</option>
+                </select>
               </div>
 
               <div>

@@ -346,3 +346,4 @@ export default function MarketingView({ customers, courses, campaigns, onAddCamp
     </div>
   );
 }
+

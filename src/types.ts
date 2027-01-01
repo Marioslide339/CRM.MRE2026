@@ -36,6 +36,7 @@ export interface Order {
   paymentStatus: 'Chưa thanh toán' | 'Đã thanh toán';
   paymentRecipient?: 'Tiền mặt' | 'TK công ty';
   orderType?: 'Đăng ký mới' | 'Gửi lại';
+  revenueGroup?: 'course' | 'app'; // Phân loại nhóm doanh thu
   deliveryStatus: 'Chưa kích hoạt' | 'Đã cấp tài khoản' | 'Cần gửi thủ công';
   createdAt: string;
   activatedAt?: string;
@@ -48,6 +49,7 @@ export interface Course {
   driveFolderId: string;
   price: number;
   lessonsCount: number;
+  category?: 'course' | 'app'; // Nhóm sản phẩm: Khóa học AI & CN hoặc APP & sản phẩm số
 }
 
 export interface DesignService {
@@ -106,15 +108,18 @@ export interface MarketingCampaign {
 export interface MonthlyTarget {
   month: number; // 1-12
   revenueTarget: number; // Doanh thu tổng mục tiêu
-  revenueCourseTarget: number; // DT khoá học mục tiêu
-  revenueDesignTarget: number; // DT thiết kế mục tiêu
+  revenueCourseTarget: number; // DT khoá học AI & công nghệ mục tiêu
+  revenueDesignTarget: number; // DT thiết kế giáo dục mục tiêu
+  revenueAppTarget?: number; // DT APP & sản phẩm số mục tiêu
   expenseAdsTarget: number; // CP quảng cáo mục tiêu
-  expenseStaffTarget: number; // CP nhân sự mục tiêu
+  expenseStaffTarget: number; // CP nhân sự / vận hành khác mục tiêu (legacy compat)
+  expenseOtherTarget?: number; // CP vận hành khác mục tiêu
   profitTarget: number; // Lợi nhuận mục tiêu
   // Actual historical data (nhập tay hoặc tính từ dữ liệu)
   actualRevenue?: number;
   actualRevenueCourse?: number;
   actualRevenueDesign?: number;
+  actualRevenueApp?: number;
   actualExpenseOther?: number; // Chi phí khác (ngoài QC)
   actualExpenseAds?: number; // Chi phí quảng cáo thực
   actualProfit?: number;

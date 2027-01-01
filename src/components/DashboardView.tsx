@@ -35,6 +35,7 @@ import {
   Line
 } from 'recharts';
 import { Customer, Order, Course, DesignService, Collaborator, AutomationLog, Expense, YearlyGoal } from '../types';
+import { getOrderRevenueGroup, formatVNDCurrency } from '../utils/revenueUtils';
 
 interface DashboardViewProps {
   customers: Customer[];
@@ -100,9 +101,7 @@ export default function DashboardView({
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   });
 
-  const formatVND = (value: number) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value);
-  };
+  const formatVND = formatVNDCurrency;
 
   const [currentDateTime] = useState(() => new Date());
 
@@ -763,16 +762,21 @@ export default function DashboardView({
   }, [designs, currentDateTime]);
 
   // 2. Charts Data Prep
-  // Revenue structure breakdown (courses & design services)
+  // Revenue structure breakdown (3 groups: thiết kế giáo dục, khóa học AI & CN, APP & sản phẩm số)
   const revenueStructureData = useMemo(() => {
     const courseItemsMap: { [name: string]: number } = {};
+    const appItemsMap: { [name: string]: number } = {};
     const designItemsMap: { [name: string]: number } = {};
 
-    // 1. Accumulate paid courses (orders)
+    // 1. Accumulate paid orders split into Course vs APP & digital products
     filteredOrders
       .filter(o => o.paymentStatus === 'Đã thanh toán')
       .forEach(o => {
-        courseItemsMap[o.productName] = (courseItemsMap[o.productName] || 0) + o.price;
+        if (getOrderRevenueGroup(o, courses) === 'app') {
+          appItemsMap[o.productName] = (appItemsMap[o.productName] || 0) + o.price;
+        } else {
+          courseItemsMap[o.productName] = (courseItemsMap[o.productName] || 0) + o.price;
+        }
       });
 
     // 2. Accumulate design services
@@ -781,73 +785,54 @@ export default function DashboardView({
       designItemsMap[serviceName] = (designItemsMap[serviceName] || 0) + (d.amount || 0);
     });
 
-    // Convert to sorted arrays
     const sortedCourseItems = Object.keys(courseItemsMap)
-      .map(name => ({
-        name,
-        value: courseItemsMap[name],
-        type: 'course' as const
-      }))
+      .map(name => ({ name, value: courseItemsMap[name], type: 'course' as const }))
+      .sort((a, b) => b.value - a.value);
+
+    const sortedAppItems = Object.keys(appItemsMap)
+      .map(name => ({ name, value: appItemsMap[name], type: 'app' as const }))
       .sort((a, b) => b.value - a.value);
 
     const sortedDesignItems = Object.keys(designItemsMap)
-      .map(name => ({
-        name,
-        value: designItemsMap[name],
-        type: 'design' as const
-      }))
+      .map(name => ({ name, value: designItemsMap[name], type: 'design' as const }))
       .sort((a, b) => b.value - a.value);
 
     const totalCourseRev = sortedCourseItems.reduce((sum, item) => sum + item.value, 0);
+    const totalAppRev = sortedAppItems.reduce((sum, item) => sum + item.value, 0);
     const totalDesignRev = sortedDesignItems.reduce((sum, item) => sum + item.value, 0);
 
-    // Outer Ring Data (2 main colors: Course & Design)
+    // Outer Ring Data (3 main groups)
     const outerRingData = [];
-    if (totalCourseRev > 0) {
-      outerRingData.push({
-        name: 'Khóa học',
-        value: totalCourseRev,
-        type: 'course' as const,
-        color: '#6366F1' // Premium Indigo
-      });
-    }
     if (totalDesignRev > 0) {
       outerRingData.push({
-        name: 'Thiết kế',
+        name: 'Thiết kế giáo dục',
         value: totalDesignRev,
         type: 'design' as const,
-        color: '#F97316' // Premium Orange
+        color: '#F97316'
+      });
+    }
+    if (totalCourseRev > 0) {
+      outerRingData.push({
+        name: 'Khóa học AI & CN',
+        value: totalCourseRev,
+        type: 'course' as const,
+        color: '#6366F1'
+      });
+    }
+    if (totalAppRev > 0) {
+      outerRingData.push({
+        name: 'APP & SP số',
+        value: totalAppRev,
+        type: 'app' as const,
+        color: '#8B5CF6'
       });
     }
 
-    // Assign matching shades to inner ring items
-    const courseShades = [
-      '#4F46E5', // indigo-600
-      '#6366F1', // indigo-500
-      '#818CF8', // indigo-400
-      '#A5B4FC', // indigo-300
-      '#C7D2FE', // indigo-200
-      '#E0E7FF'  // indigo-100
-    ];
+    const courseShades = ['#4F46E5', '#6366F1', '#818CF8', '#A5B4FC', '#C7D2FE', '#E0E7FF'];
+    const appShades = ['#7C3AED', '#8B5CF6', '#A78BFA', '#C4B5FD', '#DDD6FE', '#EDE9FE'];
+    const designShades = ['#EA580C', '#F97316', '#FB923C', '#FDBA74', '#FED7AA', '#FFEDD5'];
 
-    const designShades = [
-      '#EA580C', // orange-600
-      '#F97316', // orange-500
-      '#FB923C', // orange-400
-      '#FDBA74', // orange-300
-      '#FED7AA', // orange-200
-      '#FFEDD5'  // orange-100
-    ];
-
-    const innerRingData: { name: string; value: number; type: 'course' | 'design'; color: string; displayName: string }[] = [];
-
-    sortedCourseItems.forEach((item, index) => {
-      innerRingData.push({
-        ...item,
-        color: courseShades[index % courseShades.length],
-        displayName: `[Khóa học] ${item.name}`
-      });
-    });
+    const innerRingData: { name: string; value: number; type: 'course' | 'app' | 'design'; color: string; displayName: string }[] = [];
 
     sortedDesignItems.forEach((item, index) => {
       innerRingData.push({
@@ -857,12 +842,28 @@ export default function DashboardView({
       });
     });
 
+    sortedCourseItems.forEach((item, index) => {
+      innerRingData.push({
+        ...item,
+        color: courseShades[index % courseShades.length],
+        displayName: `[Khóa học] ${item.name}`
+      });
+    });
+
+    sortedAppItems.forEach((item, index) => {
+      innerRingData.push({
+        ...item,
+        color: appShades[index % appShades.length],
+        displayName: `[APP & SP số] ${item.name}`
+      });
+    });
+
     return {
       outerRingData,
       innerRingData,
-      totalRevenue: totalCourseRev + totalDesignRev
+      totalRevenue: totalCourseRev + totalAppRev + totalDesignRev
     };
-  }, [filteredOrders, filteredDesigns]);
+  }, [filteredOrders, filteredDesigns, courses]);
 
   // Operational Expenses Breakdown
   const expensesBreakdownData = useMemo(() => {

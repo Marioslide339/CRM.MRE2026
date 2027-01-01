@@ -286,6 +286,7 @@ export default function OrdersView({
       paymentStatus: paymentStatus,
       paymentRecipient: paymentRecipient,
       orderType: orderType,
+      revenueGroup: course.category || 'course',
       deliveryStatus: paymentStatus === 'Đã thanh toán' ? 'Đã cấp tài khoản' : 'Chưa kích hoạt',
       createdAt: new Date().toISOString(),
       driveFolderId: course.driveFolderId

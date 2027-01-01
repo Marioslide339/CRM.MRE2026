@@ -27,6 +27,7 @@ import {
   Copy
 } from 'lucide-react';
 import { Customer, Order, Course, DesignService, Collaborator, AutomationLog, MarketingCampaign, Expense, YearlyGoal } from './types';
+import { getOrderRevenueGroup, toLocalDateStr as parseLocalDateStr } from './utils/revenueUtils';
 import {
   INITIAL_COURSES,
   INITIAL_CUSTOMERS,
@@ -256,32 +257,12 @@ export default function App() {
       let baseGoals = INITIAL_GOALS;
       if (storedGoals) {
         try {
-          const parsed = JSON.parse(storedGoals) as YearlyGoal[];
-          baseGoals = parsed.map(g => {
-            const initialGoalForYear = INITIAL_GOALS.find(ig => ig.year === g.year);
-            if (!initialGoalForYear) return g;
-            return {
-              ...g,
-              months: g.months.map(m => {
-                const initialMonth = initialGoalForYear.months.find(im => im.month === m.month);
-                if (!initialMonth) return m;
-                return {
-                  ...m,
-                  revenueTarget: initialMonth.revenueTarget,
-                  revenueCourseTarget: initialMonth.revenueCourseTarget,
-                  revenueDesignTarget: initialMonth.revenueDesignTarget,
-                  expenseAdsTarget: initialMonth.expenseAdsTarget,
-                  expenseStaffTarget: initialMonth.expenseStaffTarget,
-                  profitTarget: initialMonth.profitTarget
-                };
-              })
-            };
-          });
+          baseGoals = JSON.parse(storedGoals) as YearlyGoal[];
         } catch (e) {
           baseGoals = INITIAL_GOALS;
         }
       }
-      const initialComputedGoals = computeGoalsWithActuals(baseGoals, cachedOrders, cachedDesigns, cachedExpenses);
+      const initialComputedGoals = computeGoalsWithActuals(baseGoals, cachedOrders, cachedDesigns, cachedExpenses, storedCourses ? JSON.parse(storedCourses) : []);
       setGoals(initialComputedGoals);
     } catch (e) {
       console.error('Failed to parse cached database:', e);
@@ -332,7 +313,7 @@ export default function App() {
             if (!cloudGoals || !Array.isArray(cloudGoals) || cloudGoals.length === 0) {
               cloudGoals = INITIAL_GOALS;
             }
-            const finalGoals = computeGoalsWithActuals(cloudGoals, cloudOrders, cloudDesigns, cloudExpenses);
+            const finalGoals = computeGoalsWithActuals(cloudGoals, cloudOrders, cloudDesigns, cloudExpenses, cloudCourses);
             setGoals(finalGoals);
             localStorage.setItem('mre_goals', JSON.stringify(finalGoals));
 
@@ -468,7 +449,8 @@ export default function App() {
           cloudGoals,
           data.orders || orders,
           data.designs || designs,
-          data.expenses || expenses
+          data.expenses || expenses,
+          data.courses || courses
         );
         setGoals(finalGoals);
         saveToStorage('mre_goals', finalGoals);
@@ -513,137 +495,128 @@ export default function App() {
     currentGoals: YearlyGoal[],
     currentOrders: Order[],
     currentDesigns: DesignService[],
-    currentExpenses: Expense[]
+    currentExpenses: Expense[],
+    currentCourses: Course[] = courses
   ): YearlyGoal[] => {
-    const toLocalDateStr = (dateStr: any): string => {
-      if (!dateStr) return '';
-      const str = String(dateStr).trim();
-      if (!str) return '';
-
-      // Format 1: DD/MM/YYYY or DD/MM/YYYY HH:mm:ss
-      if (str.includes('/')) {
-        const parts = str.split(' ')[0].split('/');
-        if (parts.length === 3) {
-          const day = parts[0].padStart(2, '0');
-          const month = parts[1].padStart(2, '0');
-          const year = parts[2];
-          if (year.length === 4) {
-            return `${year}-${month}-${day}`;
-          }
-        }
+    // Migration an toàn: giữ nguyên năm cũ (2026, v.v.), tự động bổ sung năm 2027 nếu chưa có trong DB
+    const migratedGoals: YearlyGoal[] = [...(currentGoals || [])];
+    INITIAL_GOALS.forEach(initGoal => {
+      if (!migratedGoals.some(g => g.year === initGoal.year)) {
+        migratedGoals.push(JSON.parse(JSON.stringify(initGoal)));
       }
+    });
 
-      // Format 2: ISO datetime (contains 'T' or ends with 'Z')
-      if (str.includes('T') || str.endsWith('Z')) {
-        const d = new Date(str);
-        if (!isNaN(d.getTime())) {
-          const y = d.getFullYear();
-          const m = String(d.getMonth() + 1).padStart(2, '0');
-          const day = String(d.getDate()).padStart(2, '0');
-          return `${y}-${m}-${day}`;
-        }
-      }
-
-      // Format 3: YYYY-MM-DD
-      if (str.includes('-')) {
-        const plainDate = str.split(' ')[0];
-        const parts = plainDate.split('-');
-        if (parts.length === 3 && parts[0].length === 4) {
-          const year = parts[0];
-          const month = parts[1].padStart(2, '0');
-          const day = parts[2].padStart(2, '0');
-          return `${year}-${month}-${day}`;
-        }
-      }
-
-      const d = new Date(str);
-      if (!isNaN(d.getTime())) {
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
-      }
-
-      return '';
-    };
-
-    return currentGoals.map(g => {
+    return migratedGoals.map(g => {
       const initialGoalForYear = INITIAL_GOALS.find(ig => ig.year === g.year);
 
       const updatedMonths = g.months.map(m => {
         const initialMonth = initialGoalForYear?.months.find(im => im.month === m.month);
 
-        // Always align target values with INITIAL_GOALS to correct any wrong/stale targets from DB
-        const revenueTarget = initialMonth?.revenueTarget ?? m.revenueTarget;
-        const revenueCourseTarget = initialMonth?.revenueCourseTarget ?? m.revenueCourseTarget;
-        const revenueDesignTarget = initialMonth?.revenueDesignTarget ?? m.revenueDesignTarget;
-        const expenseAdsTarget = initialMonth?.expenseAdsTarget ?? m.expenseAdsTarget;
-        const expenseStaffTarget = initialMonth?.expenseStaffTarget ?? m.expenseStaffTarget;
-        const profitTarget = initialMonth?.profitTarget ?? m.profitTarget;
+        // Giữ nguyên mục tiêu người dùng đã chỉnh sửa; chỉ điền mặc định nếu thiếu trường mới khi migration
+        const revenueTarget = m.revenueTarget ?? initialMonth?.revenueTarget ?? 0;
+        const revenueCourseTarget = m.revenueCourseTarget ?? initialMonth?.revenueCourseTarget ?? 0;
+        const revenueDesignTarget = m.revenueDesignTarget ?? initialMonth?.revenueDesignTarget ?? 0;
+        const revenueAppTarget = m.revenueAppTarget ?? initialMonth?.revenueAppTarget ?? 0;
+        const expenseAdsTarget = m.expenseAdsTarget ?? initialMonth?.expenseAdsTarget ?? 0;
+        const expenseStaffTarget = m.expenseStaffTarget ?? initialMonth?.expenseStaffTarget ?? 0;
+        const expenseOtherTarget = m.expenseOtherTarget ?? initialMonth?.expenseOtherTarget ?? expenseStaffTarget;
+        const profitTarget = m.profitTarget ?? initialMonth?.profitTarget ?? 0;
 
-        // For historical months T1-T5 of year 2026, keep the exact static actuals from INITIAL_GOALS
+        // Giữ nguyên tuyệt đối số liệu lịch sử T1-T5 năm 2026
         if (g.year === 2026 && m.month < 6) {
           return {
             ...m,
-            revenueTarget,
-            revenueCourseTarget,
-            revenueDesignTarget,
-            expenseAdsTarget,
-            expenseStaffTarget,
-            profitTarget,
+            revenueTarget: initialMonth?.revenueTarget ?? revenueTarget,
+            revenueCourseTarget: initialMonth?.revenueCourseTarget ?? revenueCourseTarget,
+            revenueDesignTarget: initialMonth?.revenueDesignTarget ?? revenueDesignTarget,
+            revenueAppTarget: m.revenueAppTarget ?? 0,
+            expenseAdsTarget: initialMonth?.expenseAdsTarget ?? expenseAdsTarget,
+            expenseStaffTarget: initialMonth?.expenseStaffTarget ?? expenseStaffTarget,
+            expenseOtherTarget: initialMonth?.expenseStaffTarget ?? expenseOtherTarget,
+            profitTarget: initialMonth?.profitTarget ?? profitTarget,
             actualRevenue: initialMonth?.actualRevenue ?? m.actualRevenue,
             actualRevenueCourse: initialMonth?.actualRevenueCourse ?? m.actualRevenueCourse,
             actualRevenueDesign: initialMonth?.actualRevenueDesign ?? m.actualRevenueDesign,
+            actualRevenueApp: m.actualRevenueApp ?? 0,
             actualExpenseAds: initialMonth?.actualExpenseAds ?? m.actualExpenseAds,
             actualExpenseOther: initialMonth?.actualExpenseOther ?? m.actualExpenseOther,
             actualProfit: initialMonth?.actualProfit ?? m.actualProfit
           };
         }
 
-        // For month 6 and later, calculate dynamically from live data up to current time (no yesterday limit)
+        // Lọc dữ liệu phát sinh thực tế trong đúng năm & tháng (không bao giờ lấy dữ liệu năm khác)
         const monthOrders = (currentOrders || []).filter(o => {
           if (o.paymentStatus !== 'Đã thanh toán' || o.orderType === 'Gửi lại') return false;
-          const d = toLocalDateStr(o.createdAt);
+          const d = parseLocalDateStr(o.createdAt);
           if (!d) return false;
           const parts = d.split('-');
           return parseInt(parts[0], 10) === g.year && parseInt(parts[1], 10) === m.month;
         });
 
         const monthDesigns = (currentDesigns || []).filter(d => {
-          const dateStr = toLocalDateStr(d.createdAt || d.deadline || '');
+          const dateStr = parseLocalDateStr(d.createdAt || d.deadline || '');
           if (!dateStr) return false;
           const parts = dateStr.split('-');
           return parseInt(parts[0], 10) === g.year && parseInt(parts[1], 10) === m.month;
         });
 
         const monthExpenses = (currentExpenses || []).filter(e => {
-          const d = e.date; // YYYY-MM-DD
+          const d = parseLocalDateStr(e.date);
           if (!d) return false;
           const parts = d.split('-');
           return parseInt(parts[0], 10) === g.year && parseInt(parts[1], 10) === m.month;
         });
 
-        const dynamicCourseActual = monthOrders.reduce((sum, o) => sum + o.price, 0);
-        const dynamicDesignActual = monthDesigns.reduce((sum, d) => sum + (d.amount || 0), 0);
-        const dynamicRevenueActual = dynamicCourseActual + dynamicDesignActual;
-        const dynamicExpenseAds = monthExpenses.filter(e => e.category === 'Chi phí quảng cáo').reduce((sum, e) => sum + e.amount, 0);
-        const dynamicTotalExpense = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
-        const dynamicProfitActual = dynamicRevenueActual - dynamicTotalExpense;
+        const hasLiveTransactions = monthOrders.length > 0 || monthDesigns.length > 0 || monthExpenses.length > 0;
 
+        if (hasLiveTransactions) {
+          let dynamicCourseActual = 0;
+          let dynamicAppActual = 0;
+          monthOrders.forEach(o => {
+            if (getOrderRevenueGroup(o, currentCourses) === 'app') {
+              dynamicAppActual += o.price;
+            } else {
+              dynamicCourseActual += o.price;
+            }
+          });
+          const dynamicDesignActual = monthDesigns.reduce((sum, d) => sum + (d.amount || 0), 0);
+          const dynamicRevenueActual = dynamicDesignActual + dynamicCourseActual + dynamicAppActual;
+          const dynamicExpenseAds = monthExpenses.filter(e => e.category === 'Chi phí quảng cáo').reduce((sum, e) => sum + e.amount, 0);
+          const dynamicTotalExpense = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
+          const dynamicExpenseOther = dynamicTotalExpense - dynamicExpenseAds;
+          const dynamicProfitActual = dynamicRevenueActual - dynamicExpenseAds - dynamicExpenseOther;
+
+          return {
+            ...m,
+            revenueTarget,
+            revenueCourseTarget,
+            revenueDesignTarget,
+            revenueAppTarget,
+            expenseAdsTarget,
+            expenseStaffTarget,
+            expenseOtherTarget,
+            profitTarget,
+            actualRevenue: dynamicRevenueActual,
+            actualRevenueCourse: dynamicCourseActual,
+            actualRevenueDesign: dynamicDesignActual,
+            actualRevenueApp: dynamicAppActual,
+            actualExpenseAds: dynamicExpenseAds,
+            actualExpenseOther: dynamicExpenseOther,
+            actualProfit: dynamicProfitActual
+          };
+        }
+
+        // Nếu chưa có giao dịch CRM trong tháng, giữ nguyên số nhập tay (nếu có) hoặc để trống (undefined)
         return {
           ...m,
           revenueTarget,
           revenueCourseTarget,
           revenueDesignTarget,
+          revenueAppTarget,
           expenseAdsTarget,
           expenseStaffTarget,
-          profitTarget,
-          actualRevenue: dynamicRevenueActual,
-          actualRevenueCourse: dynamicCourseActual,
-          actualRevenueDesign: dynamicDesignActual,
-          actualExpenseAds: dynamicExpenseAds,
-          actualExpenseOther: dynamicTotalExpense - dynamicExpenseAds,
-          actualProfit: dynamicProfitActual
+          expenseOtherTarget,
+          profitTarget
         };
       });
 
@@ -657,7 +630,7 @@ export default function App() {
     currentDesigns: DesignService[],
     currentExpenses: Expense[]
   ): YearlyGoal[] => {
-    const recalculated = computeGoalsWithActuals(currentGoals, currentOrders, currentDesigns, currentExpenses);
+    const recalculated = computeGoalsWithActuals(currentGoals, currentOrders, currentDesigns, currentExpenses, courses);
     setGoals(recalculated);
     saveToStorage('mre_goals', recalculated);
     return recalculated;
@@ -1869,6 +1842,7 @@ export default function App() {
             orders={orders}
             designs={designs}
             expenses={expenses}
+            courses={courses}
           />
         )}
 

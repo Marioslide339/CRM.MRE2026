@@ -373,6 +373,72 @@ export const INITIAL_GOALS: YearlyGoal[] = [
         expenseAdsTarget: 36000000, expenseStaffTarget: 4000000, profitTarget: 80000000
       }
     ]
+  },
+  {
+    id: 'GOAL2027',
+    year: 2027,
+    months: [
+      {
+        month: 1,
+        revenueTarget: 85000000, revenueDesignTarget: 46750000, revenueCourseTarget: 25500000, revenueAppTarget: 12750000,
+        expenseAdsTarget: 25500000, expenseStaffTarget: 8500000, expenseOtherTarget: 8500000, profitTarget: 51000000
+      },
+      {
+        month: 2,
+        revenueTarget: 85000000, revenueDesignTarget: 46750000, revenueCourseTarget: 25500000, revenueAppTarget: 12750000,
+        expenseAdsTarget: 25500000, expenseStaffTarget: 8500000, expenseOtherTarget: 8500000, profitTarget: 51000000
+      },
+      {
+        month: 3,
+        revenueTarget: 110000000, revenueDesignTarget: 60500000, revenueCourseTarget: 33000000, revenueAppTarget: 16500000,
+        expenseAdsTarget: 33000000, expenseStaffTarget: 11000000, expenseOtherTarget: 11000000, profitTarget: 66000000
+      },
+      {
+        month: 4,
+        revenueTarget: 85000000, revenueDesignTarget: 46750000, revenueCourseTarget: 25500000, revenueAppTarget: 12750000,
+        expenseAdsTarget: 25500000, expenseStaffTarget: 8500000, expenseOtherTarget: 8500000, profitTarget: 51000000
+      },
+      {
+        month: 5,
+        revenueTarget: 75000000, revenueDesignTarget: 41250000, revenueCourseTarget: 22500000, revenueAppTarget: 11250000,
+        expenseAdsTarget: 22500000, expenseStaffTarget: 7500000, expenseOtherTarget: 7500000, profitTarget: 45000000
+      },
+      {
+        month: 6,
+        revenueTarget: 100000000, revenueDesignTarget: 55000000, revenueCourseTarget: 30000000, revenueAppTarget: 15000000,
+        expenseAdsTarget: 30000000, expenseStaffTarget: 10000000, expenseOtherTarget: 10000000, profitTarget: 60000000
+      },
+      {
+        month: 7,
+        revenueTarget: 120000000, revenueDesignTarget: 66000000, revenueCourseTarget: 36000000, revenueAppTarget: 18000000,
+        expenseAdsTarget: 36000000, expenseStaffTarget: 12000000, expenseOtherTarget: 12000000, profitTarget: 72000000
+      },
+      {
+        month: 8,
+        revenueTarget: 150000000, revenueDesignTarget: 82500000, revenueCourseTarget: 45000000, revenueAppTarget: 22500000,
+        expenseAdsTarget: 45000000, expenseStaffTarget: 15000000, expenseOtherTarget: 15000000, profitTarget: 90000000
+      },
+      {
+        month: 9,
+        revenueTarget: 150000000, revenueDesignTarget: 82500000, revenueCourseTarget: 45000000, revenueAppTarget: 22500000,
+        expenseAdsTarget: 45000000, expenseStaffTarget: 15000000, expenseOtherTarget: 15000000, profitTarget: 90000000
+      },
+      {
+        month: 10,
+        revenueTarget: 145000000, revenueDesignTarget: 79750000, revenueCourseTarget: 43500000, revenueAppTarget: 21750000,
+        expenseAdsTarget: 43500000, expenseStaffTarget: 14500000, expenseOtherTarget: 14500000, profitTarget: 87000000
+      },
+      {
+        month: 11,
+        revenueTarget: 110000000, revenueDesignTarget: 60500000, revenueCourseTarget: 33000000, revenueAppTarget: 16500000,
+        expenseAdsTarget: 33000000, expenseStaffTarget: 11000000, expenseOtherTarget: 11000000, profitTarget: 66000000
+      },
+      {
+        month: 12,
+        revenueTarget: 85000000, revenueDesignTarget: 46750000, revenueCourseTarget: 25500000, revenueAppTarget: 12750000,
+        expenseAdsTarget: 25500000, expenseStaffTarget: 8500000, expenseOtherTarget: 8500000, profitTarget: 51000000
+      }
+    ]
   }
 ];
 
